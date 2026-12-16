@@ -1144,34 +1144,64 @@
       showToast("已填充示例 Spec、Plan & 提交清单模板");
     });
 
-    document.getElementById("btn-submit-issue")?.addEventListener("click", () => {
-      const payload = collectFormPayload();
-      if (!validatePayload(payload)) return;
+    async function copyTextToClipboard(text) {
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === "function") {
+        try {
+          await navigator.clipboard.writeText(text);
+          return true;
+        } catch (_) {
+          // 降级到 execCommand
+        }
+      }
+      try {
+        const ta = document.createElement("textarea");
+        ta.value = text;
+        ta.setAttribute("readonly", "");
+        ta.style.position = "fixed";
+        ta.style.left = "-9999px";
+        document.body.appendChild(ta);
+        ta.select();
+        const copied = document.execCommand("copy");
+        document.body.removeChild(ta);
+        return Boolean(copied);
+      } catch (_) {
+        return false;
+      }
+    }
 
-      const md = buildIssueMarkdown(payload);
-      document.getElementById("payload-preview").textContent = md;
-      document.getElementById("payload-preview-box").style.display = "block";
+    function renderSubmitResult(kind, title, htmlBody) {
+      const box = document.getElementById("submit-result-box");
+      if (!box) return;
+      box.className = "submit-result";
+      if (kind === "success") box.classList.add("is-success");
+      else if (kind === "error") box.classList.add("is-error");
+      else box.classList.add("is-info");
+      box.innerHTML = `<div class="submit-result-title">${escapeHtml(title)}</div><div>${htmlBody}</div>`;
+      box.style.display = "block";
+    }
 
+    function setSubmitButtonsDisabled(disabled) {
+      ["btn-submit-issue", "btn-submit-api"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.disabled = disabled;
+      });
+    }
+
+    function getSubmitToken() {
+      return (
+        document.getElementById("github-token")?.value ||
+        localStorage.getItem("hackathonhub_gh_token") ||
+        ""
+      ).trim();
+    }
+
+    async function submitIssueViaApi(payload, md, token) {
       const owner = state.config.github_owner;
       const repo = state.config.github_repo;
       const issueTitle = `[Hackathon Spec] ${payload.title}`;
-      const url = `https://github.com/${owner}/${repo}/issues/new?labels=hackathon-spec&title=${encodeURIComponent(issueTitle)}&body=${encodeURIComponent(md)}`;
-      window.open(url, "_blank", "noopener");
-      showToast("已打开 GitHub Issue 页面，点击 Submit new issue 即可自动入库");
-    });
 
-    document.getElementById("btn-submit-api")?.addEventListener("click", async () => {
-      const payload = collectFormPayload();
-      if (!validatePayload(payload)) return;
-      const token = (document.getElementById("github-token")?.value || "").trim();
-      if (!token) {
-        showToast("未填写 GitHub Token，请使用左侧免 Token 跳转提交按钮");
-        return;
-      }
-
-      const md = buildIssueMarkdown(payload);
-      const owner = state.config.github_owner;
-      const repo = state.config.github_repo;
+      setSubmitButtonsDisabled(true);
+      renderSubmitResult("info", "正在通过 GitHub API 创建 Issue...", "请稍候，正在提交完整 Spec / Plan / Submission 正文。");
       try {
         const resp = await fetch(`https://api.github.com/repos/${owner}/${repo}/issues`, {
           method: "POST",
@@ -1181,20 +1211,96 @@
             "Content-Type": "application/json",
           },
           body: JSON.stringify({
-            title: `[Hackathon Spec] ${payload.title}`,
+            title: issueTitle,
             body: md,
             labels: ["hackathon-spec"],
           }),
         });
-        if (!resp.ok) {
-          const errText = await resp.text();
-          throw new Error(`HTTP ${resp.status}: ${errText}`);
+        const rawText = await resp.text();
+        let data = {};
+        try {
+          data = rawText ? JSON.parse(rawText) : {};
+        } catch (_) {
+          data = {};
         }
-        const data = await resp.json();
+        if (!resp.ok) {
+          const detail = data.message || rawText || resp.statusText;
+          throw new Error(`HTTP ${resp.status}: ${detail}`);
+        }
+        const issueHref = escapeHtml(data.html_url || `https://github.com/${owner}/${repo}/issues/${data.number}`);
+        renderSubmitResult(
+          "success",
+          `✅ Issue #${data.number} 创建成功！`,
+          `GitHub Actions 正在自动入库并部署看板，无需跳转长链接。<br/><a class="submit-result-link" href="${issueHref}" target="_blank" rel="noopener">查看已创建的 Issue #${data.number} ↗</a>`
+        );
         showToast(`提交成功！Issue #${data.number} 已创建，GitHub Actions 正在入库`);
       } catch (err) {
-        showToast("API 提交失败：" + err.message);
+        const msg = err?.message || String(err);
+        renderSubmitResult(
+          "error",
+          "❌ GitHub API 创建 Issue 失败",
+          `${escapeHtml(msg)}<br/>请检查 GitHub Token 是否有效并具备 <code>${escapeHtml(owner)}/${escapeHtml(repo)}</code> 的 <strong>Issues: Read and write</strong> 权限。`
+        );
+        showToast("API 提交失败：" + msg);
+      } finally {
+        setSubmitButtonsDisabled(false);
       }
+    }
+
+    async function copyAndOpenShortIssueUrl(payload, md) {
+      const previewEl = document.getElementById("payload-preview");
+      const previewBox = document.getElementById("payload-preview-box");
+      if (previewEl) previewEl.textContent = md;
+      if (previewBox) previewBox.style.display = "block";
+
+      const copied = await copyTextToClipboard(md);
+      const owner = state.config.github_owner;
+      const repo = state.config.github_repo;
+      const issueTitle = `[Hackathon Spec] ${payload.title}`;
+      const shortUrl = `https://github.com/${owner}/${repo}/issues/new?labels=hackathon-spec&title=${encodeURIComponent(issueTitle)}`;
+      window.open(shortUrl, "_blank", "noopener");
+
+      const copyTip = copied
+        ? "已自动复制完整结构化 Markdown 到剪贴板，请在新打开的 GitHub Issue 页面正文中直接 <strong>Ctrl+V 粘贴</strong>并点击 Submit new issue。"
+        : "浏览器未能自动写入剪贴板，请点击下方 <strong>复制 Issue 格式 Markdown</strong> 按钮（或从下方预览框复制），再粘贴到新打开的 GitHub Issue 正文中。";
+      renderSubmitResult(
+        "info",
+        "📋 已打开短链接 GitHub Issue 页面（免 URL 超限）",
+        `${copyTip}<br/><a class="submit-result-link" href="${escapeHtml(shortUrl)}" target="_blank" rel="noopener">如浏览器拦截弹窗，点此打开短链接新建 Issue ↗</a>`
+      );
+      showToast(copied ? "已复制 Markdown 并打开 GitHub Issue 短链接，请粘贴提交" : "已打开 GitHub Issue 短链接，请从预览框复制正文粘贴");
+    }
+
+    document.getElementById("btn-submit-issue")?.addEventListener("click", async () => {
+      const payload = collectFormPayload();
+      if (!validatePayload(payload)) return;
+
+      const md = buildIssueMarkdown(payload);
+      const token = getSubmitToken();
+      if (token) {
+        await submitIssueViaApi(payload, md, token);
+      } else {
+        await copyAndOpenShortIssueUrl(payload, md);
+      }
+    });
+
+    document.getElementById("btn-submit-api")?.addEventListener("click", async () => {
+      const payload = collectFormPayload();
+      if (!validatePayload(payload)) return;
+      const token = getSubmitToken();
+      if (!token) {
+        renderSubmitResult(
+          "error",
+          "未检测到 GitHub Token",
+          "请先在上方填写具有 <strong>Issues 读写权限</strong> 的 GitHub PAT，或直接点击左侧「提交 Issue」按钮使用免 Token 复制 + 短链方式。"
+        );
+        showToast("未填写 GitHub Token，请先填写或点左侧按钮复制 Markdown 跳转短链");
+        document.getElementById("github-token")?.focus();
+        return;
+      }
+
+      const md = buildIssueMarkdown(payload);
+      await submitIssueViaApi(payload, md, token);
     });
 
     document.getElementById("btn-download-json")?.addEventListener("click", () => {
@@ -1211,14 +1317,14 @@
       showToast(`已导出 ${payload.slug}.json`);
     });
 
-    document.getElementById("btn-copy-markdown")?.addEventListener("click", () => {
+    document.getElementById("btn-copy-markdown")?.addEventListener("click", async () => {
       const payload = collectFormPayload();
       if (!validatePayload(payload)) return;
       const md = buildIssueMarkdown(payload);
       document.getElementById("payload-preview").textContent = md;
       document.getElementById("payload-preview-box").style.display = "block";
-      navigator.clipboard?.writeText(md);
-      showToast("已复制结构化 Markdown 到剪贴板");
+      const ok = await copyTextToClipboard(md);
+      showToast(ok ? "已复制结构化 Markdown 到剪贴板" : "已展开预览框，请手动全选复制 Markdown");
     });
   }
 

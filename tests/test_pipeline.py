@@ -767,6 +767,23 @@ Web3, AI Agent
         self.assertTrue(info["is_git"])
         self.assertEqual(info["commit_count"], 1)
 
+    def test_15_submit_page_avoids_long_url_body_and_supports_api_and_short_link(self):
+        """验证 submit.html 已废弃预填超长 body URL，支持 Token 走 API 与无 Token 复制+短链流程。"""
+        submit_html = (ROOT_DIR / "site" / "submit.html").read_text(encoding="utf-8")
+        app_js = (ROOT_DIR / "site" / "assets" / "app.js").read_text(encoding="utf-8")
+
+        self.assertIn('id="submit-result-box"', submit_html)
+        self.assertIn('id="btn-submit-issue"', submit_html)
+        self.assertIn('id="btn-submit-api"', submit_html)
+
+        # 严禁在 submit 流程再拼接超长 &body=${encodeURIComponent(md)}
+        self.assertNotIn("issues/new?labels=hackathon-spec&title=${encodeURIComponent(issueTitle)}&body=", app_js)
+        self.assertIn("const shortUrl = `https://github.com/${owner}/${repo}/issues/new?labels=hackathon-spec&title=${encodeURIComponent(issueTitle)}`;", app_js)
+        self.assertIn("submitIssueViaApi", app_js)
+        self.assertIn("copyAndOpenShortIssueUrl", app_js)
+        self.assertIn('labels: ["hackathon-spec"]', app_js)
+        self.assertIn("data.html_url", app_js)
+
 
 if __name__ == "__main__":
     unittest.main()

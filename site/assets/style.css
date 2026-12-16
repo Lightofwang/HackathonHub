@@ -735,3 +735,44 @@ body.is-locked .auth-gate {
   color: #f87171;
   text-align: left;
 }
+
+/* Submit Result Banner */
+.submit-result {
+  margin-top: 18px;
+  padding: 16px 18px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  font-size: 13.5px;
+  line-height: 1.6;
+}
+
+.submit-result.is-success {
+  border-color: rgba(34, 197, 94, 0.55);
+  background: rgba(20, 83, 45, 0.25);
+}
+
+.submit-result.is-error {
+  border-color: rgba(248, 113, 113, 0.6);
+  background: rgba(127, 29, 29, 0.26);
+}
+
+.submit-result.is-info {
+  border-color: rgba(34, 211, 238, 0.5);
+  background: rgba(14, 116, 144, 0.2);
+}
+
+.submit-result-title {
+  font-size: 15px;
+  font-weight: 700;
+  margin-bottom: 6px;
+}
+
+.submit-result-link {
+  display: inline-block;
+  margin-top: 6px;
+  color: var(--cyan);
+  font-weight: 600;
+  text-decoration: underline;
+  word-break: break-all;
+}
