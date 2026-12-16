@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-16T17:30:29+08:00",
+  "updated_at": "2026-12-16T17:35:48+08:00",
   "site_config": {
     "github_owner": "Lightofwang",
     "github_repo": "HackathonHub",
@@ -20,7 +20,7 @@
         "Full-Stack"
       ],
       "match_score": 74,
-      "status": "in_progress",
+      "status": "completed",
       "spec_path": "data/specs/devpost-developerweek-2027/spec.md",
       "plan_path": "data/specs/devpost-developerweek-2027/plan.md",
       "submission_path": "data/specs/devpost-developerweek-2027/submission.md",
@@ -28,10 +28,10 @@
       "summary": "粘贴两版 OpenAPI 自动生成 breaking change 报告、迁移清单与 mock 响应，零付费本地运行。",
       "submitted_by": "Lightofwang",
       "repo_mode": "standalone",
-      "repo_url": "",
+      "repo_url": "https://github.com/Lightofwang/hackathon-devpost-developerweek-2027",
       "fallback_path": "",
       "created_at": "2026-12-16T16:16:16+08:00",
-      "completed_at": "",
+      "completed_at": "2026-12-16T17:35:48+08:00",
       "claimed_by": "ec2-worker",
       "claimed_at": "2026-12-16T17:30:29+08:00",
       "archived_at": "",
