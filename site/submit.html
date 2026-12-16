@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>提交 Spec & Plan — HackathonHub</title>
+  <link rel="stylesheet" href="assets/style.css" />
+</head>
+<body class="is-locked">
+  <div id="auth-gate" class="auth-gate" role="dialog" aria-modal="true" aria-labelledby="auth-gate-title">
+    <div class="auth-card">
+      <div class="auth-icon">🔒</div>
+      <h1 id="auth-gate-title" class="auth-title">HackathonHub 提交工作台</h1>
+      <p class="auth-sub">私有控制台 · 请输入管理员密码以解锁提交</p>
+      <form id="auth-gate-form" class="auth-form">
+        <input id="auth-gate-input" class="input" type="password" required autocomplete="current-password" placeholder="请输入管理员密码..." />
+        <div id="auth-gate-error" class="auth-error"></div>
+        <button id="auth-gate-submit" type="submit" class="btn btn-primary">解锁工作台</button>
+      </form>
+    </div>
+  </div>
+
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-badge">HH</div>
+        <div>
+          <div class="brand-title">HackathonHub</div>
+          <div class="brand-sub">Muse AI 专用无障碍 Spec / Plan 提交工作台（独立仓库交付）</div>
+        </div>
+      </div>
+      <nav class="nav-actions">
+        <a href="index.html" class="btn btn-sm">← 返回任务看板</a>
+        <button id="btn-fill-sample" type="button" class="btn btn-sm">填充示例模板</button>
+        <button id="btn-lock-site" type="button" class="btn btn-sm">🔒 锁定</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="notice">
+      <strong>安全访问与 Muse AI 提交说明：</strong> 本工作台受口令与仓库所有者（<code>Lightofwang</code>）双重身份锁保护。请输入专属口令（或通过 <code>submit.html?key=&lt;口令&gt;</code> 访问）后再执行提交，否则 GitHub Actions 将拒绝入库。
+    </div>
+
+    <form id="spec-submit-form" class="form-panel">
+      <div class="form-field">
+        <label for="submit-passcode">安全提交口令 (Passcode)</label>
+        <input id="submit-passcode" name="passcode" class="input" type="password" placeholder="已解锁全局密码锁时可留空，或通过 URL ?key=... 自动填入" />
+        <small>校验通过后才会生成带签名摘要的提交载荷。</small>
+      </div>
+      <div class="form-grid">
+        <div class="form-field">
+          <label for="hackathon-title">比赛名称 (Title) *</label>
+          <input id="hackathon-title" name="title" class="input" type="text" required placeholder="例如：Lablab.ai Autonomous Agents Hackathon 2026" />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-slug">唯一标识 (Slug)</label>
+          <input id="hackathon-slug" name="slug" class="input" type="text" placeholder="留空将根据标题自动生成，例如 lablab-agents-2026" />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-platform">所属平台 (Platform) *</label>
+          <select id="hackathon-platform" name="platform">
+            <option value="devpost">devpost</option>
+            <option value="lablab">lablab</option>
+            <option value="dorahacks">dorahacks</option>
+            <option value="other">other</option>
+          </select>
+        </div>
+        <div class="form-field">
+          <label for="hackathon-url">比赛原始网址 (Source URL) *</label>
+          <input id="hackathon-url" name="source_url" class="input" type="url" required placeholder="https://devpost.com/hackathons/..." />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-deadline">截止日期 (Deadline)</label>
+          <input id="hackathon-deadline" name="deadline" class="input" type="text" placeholder="2026-12-20T23:59:00Z" />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-prize">奖金池 (Prize Pool)</label>
+          <input id="hackathon-prize" name="prize_pool" class="input" type="text" placeholder="$25,000" />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-score">匹配度评分 (1-100)</label>
+          <input id="hackathon-score" name="match_score" class="input" type="number" min="1" max="100" value="90" />
+        </div>
+        <div class="form-field">
+          <label for="hackathon-tags">标签 (逗号分隔)</label>
+          <input id="hackathon-tags" name="tags" class="input" type="text" placeholder="AI Agent, Full-Stack, Web" />
+        </div>
+      </div>
+
+      <div class="form-field">
+        <label for="hackathon-summary">一句话简介 (Summary)</label>
+        <input id="hackathon-summary" name="summary" class="input" type="text" placeholder="简述参赛创意与核心价值" />
+      </div>
+
+      <div class="form-field">
+        <label for="spec-content">Spec 设计文档 (spec.md Markdown 内容) *</label>
+        <textarea id="spec-content" name="spec_content" rows="12" required placeholder="# Spec: ...&#10;&#10;## 1. 背景与目标&#10;## 2. 核心功能与 API 接口&#10;## 3. 前端交互设计"></textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="plan-content">Plan 实施计划 (plan.md Markdown 内容) *</label>
+        <textarea id="plan-content" name="plan_content" rows="10" required placeholder="# Plan: ...&#10;&#10;## Phase 1: 后端 API&#10;## Phase 2: 前端界面&#10;## Phase 3: 测试验证"></textarea>
+      </div>
+
+      <div class="form-field">
+        <label for="submission-content">后续参赛提交清单 (submission.md Markdown 内容，由 Muse AI 抓取比赛官方要求)</label>
+        <textarea id="submission-content" name="submission_content" rows="10" placeholder="# 参赛提交与交付清单 (Submission Checklist)&#10;&#10;- [ ] 是否需要录制 Demo 视频（及最大时长/要点脚本）&#10;- [ ] 是否需要公网部署演示地址（Vercel/Render/云主机）&#10;- [ ] 平台提交表单必需字段（赛道选择、标签、简介文案）"></textarea>
+      </div>
+
+      <div class="form-field" style="flex-direction:row;align-items:center;gap:10px;">
+        <input id="submission-only-mode" name="submission_only" type="checkbox" style="width:auto;" />
+        <label for="submission-only-mode" style="margin:0;">仅补充/更新「参赛提交清单」（针对已开发完成的比赛，不重新触发代码开发）</label>
+      </div>
+
+      <div class="form-field">
+        <label for="github-token">可选：GitHub Personal Access Token (仅保存在本地浏览器，用于 API 直写 Issue)</label>
+        <input id="github-token" name="github_token" class="input" type="password" placeholder="ghp_... (留空即可使用免 Token 跳转 Issue 提交)" />
+      </div>
+
+      <div class="form-actions">
+        <button id="btn-submit-issue" type="button" class="btn btn-primary">通过 GitHub Issue 一键提交（免 Token）</button>
+        <button id="btn-submit-api" type="button" class="btn btn-success">通过 GitHub API 直接提交 Issue</button>
+        <button id="btn-download-json" type="button" class="btn">导出标准 JSON 数据包</button>
+        <button id="btn-copy-markdown" type="button" class="btn">复制 Issue 格式 Markdown</button>
+      </div>
+    </form>
+
+    <section id="payload-preview-box" class="form-panel" style="margin-top:20px; display:none;">
+      <h3 style="margin-bottom:8px;">已生成的结构化 Issue Markdown（若超长可复制粘贴到 GitHub Issue）</h3>
+      <pre id="payload-preview" class="raw-pre"></pre>
+    </section>
+  </main>
+
+  <div id="toast" class="toast"></div>
+
+  <script src="assets/app.js?v=20261116-2"></script>
+</body>
+</html>
