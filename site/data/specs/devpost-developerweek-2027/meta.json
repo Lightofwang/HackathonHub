@@ -1,0 +1,27 @@
+{
+  "id": "devpost-developerweek-2027",
+  "slug": "devpost-developerweek-2027",
+  "title": "DeveloperWeek 2027 Hackathon: ContractDiff — OpenAPI 契约变更审查台",
+  "platform": "devpost",
+  "source_url": "https://developerweek-2027-hackathon.devpost.com/",
+  "deadline": "2027-02-11",
+  "prize_pool": "$11,000+ (sponsor challenges $1,000 cash each)",
+  "tags": [
+    "Developer Tools",
+    "API",
+    "Full-Stack"
+  ],
+  "match_score": 74,
+  "status": "pending_dev",
+  "spec_path": "data/specs/devpost-developerweek-2027/spec.md",
+  "plan_path": "data/specs/devpost-developerweek-2027/plan.md",
+  "submission_path": "data/specs/devpost-developerweek-2027/submission.md",
+  "project_type": "fullstack-web",
+  "summary": "粘贴两版 OpenAPI 自动生成 breaking change 报告、迁移清单与 mock 响应，零付费本地运行。",
+  "submitted_by": "Lightofwang",
+  "repo_mode": "standalone",
+  "repo_url": "",
+  "fallback_path": "",
+  "created_at": "2026-12-16T16:16:16+08:00",
+  "completed_at": ""
+}
